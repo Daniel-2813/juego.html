@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DanielJuego</title>
+    <style>
+        body {
+            background: #e01818;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+        canvas {
+            background-color: #1e1e2e;
+            border: 3px solid #89b4fa;
+        }
+    </style>
+</head>
+<body>
+    <p>Puntos: <span id="puntos">0</span></p>
+    <p>Récord: <span id="record">0</span></p>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const tamano = 20;
+        const ancho = 40;
+        const filas = 30;
+
+        let serpiente = [{x: 10, y: 10}];
+        let comida = {x: 20, y: 10};
+        let direccion = {x: 1, y: 0};
+        let puntaje = 0;
+        let record = 0;
+        const textoRecord = document.getElementById('record');
+        const textoPuntos = document.getElementById('puntos');
+
+        function dibujar() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // fondo cesped
+            for (let x = 0; x < ancho; x++) {
+                for (let y = 0; y < filas; y++) {
+                    ctx.fillStyle = (x + y) % 2 === 0 ? '#a7d948' : '#8ecc39';
+                    ctx.fillRect(x * tamano, y * tamano, tamano, tamano);
+                }
+            }
+
+            // manzana
+            const cx = comida.x * tamano + tamano / 2;
+            const cy = comida.y * tamano + tamano / 2;
+            const radio = tamano / 2 - 2 + Math.sin(Date.now() / 200) * 1.5;
+            ctx.fillStyle = 'red';
+            ctx.beginPath();
+            ctx.arc(cx, cy, radio, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'saddlebrown'; // tallo
+            ctx.fillRect(cx - 1, cy - radio - 3, 2, 4);
+
+            // cara
+            for (let i = 0; i < serpiente.length; i++) {
+                const parte = serpiente[i];
+                if (i === 0) {
+                    ctx.fillStyle = '#1b5e20'; // cabeza
+                } else {
+                    ctx.fillStyle = 'hsl(' + (120 + Math.min(i * 4, 60)) + ', 70%, 40%)'; // cuerpo
+                }
+                ctx.beginPath();
+                ctx.roundRect(parte.x * tamano + 1, parte.y * tamano + 1, tamano - 2, tamano - 2, 6);
+                ctx.fill();
+            }
+
+            // Ojos 
+            const cabeza = serpiente[0];
+            const hx = cabeza.x * tamano + tamano / 2;
+            const hy = cabeza.y * tamano + tamano / 2;
+            for (const lado of [-1, 1]) {
+                const ex = hx + direccion.x * 4 + (-direccion.y) * 4 * lado;
+                const ey = hy + direccion.y * 4 + direccion.x * 4 * lado;
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(ex, ey, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(ex, ey, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function mover() {
+            const cabeza = {x: serpiente[0].x + direccion.x, y: serpiente[0].y + direccion.y};
+
+            if (cabeza.x < 0 || cabeza.x >= ancho || cabeza.y < 0 || cabeza.y >= filas) {
+                terminarJuego();
+                return;
+            }
+
+            if (serpiente.some(parte => parte.x === cabeza.x && parte.y === cabeza.y)) {
+                terminarJuego();
+                return;
+            }
+
+            serpiente.unshift(cabeza);
+            if (cabeza.x === comida.x && cabeza.y === comida.y) {
+                comida = {x: Math.floor(Math.random() * ancho), y: Math.floor(Math.random() * filas)};
+                puntaje += 10;
+                textoPuntos.textContent = puntaje;
+            } else {
+                serpiente.pop();
+            }
+        }
+
+        function terminarJuego() {
+            clearInterval(intervalo);
+            if (puntaje > record) {
+                record = puntaje;
+                textoRecord.textContent = record;
+            }
+            alert('¡Juego terminado! Tu puntaje final es: ' + puntaje);
+            iniciarJuego();
+        }
+
+        function iniciarJuego() {
+            serpiente = [{x: 10, y: 10}];
+            comida = {x: 20, y: 10};
+            direccion = {x: 1, y: 0};
+            puntaje = 0;
+            textoPuntos.textContent = puntaje;
+            intervalo = setInterval(bucleJuego, 150);
+        }
+
+        function bucleJuego() {
+            mover();
+            dibujar();
+        }
+
+        document.addEventListener('keydown', (event) => {
+            switch (event.key) {
+                case 'ArrowUp':
+                    if (direccion.y === 0) direccion = {x: 0, y: -1};
+                    break;
+                case 'ArrowDown':
+                    if (direccion.y === 0) direccion = {x: 0, y: 1};
+                    break;
+                case 'ArrowLeft':
+                    if (direccion.x === 0) direccion = {x: -1, y: 0};
+                    break;
+                case 'ArrowRight':
+                    if (direccion.x === 0) direccion = {x: 1, y: 0};
+                    break;
+            }
+        });
+
+        let intervalo = setInterval(bucleJuego, 150);
+    </script>
+</body>
+</html>
